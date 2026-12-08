@@ -8,12 +8,8 @@ module CloudflareRails
       # super first, so rails' ip spoofing check still runs
       rails_ip = super
 
-      own_proxy = lambda do |ip|
-        # proxies may be IPAddrs, strings or regexps, as in rails' own filter
-        @proxies.any? { |proxy| proxy === ip }
-      rescue IPAddr::Error
-        false
-      end
+      # proxies may be IPAddrs, strings or regexps, as in rails' own filter
+      own_proxy = ->(ip) { @proxies.any? { |proxy| proxy === ip } }
 
       ClientIp.resolve(@req, own_proxy) || rails_ip
     end

@@ -8,6 +8,8 @@ module CloudflareRails
   module ClientIp
     class << self
       def cloudflare_ip?(ip)
+        # parse once rather than once per range
+        ip = IPAddr.new(ip) unless ip.is_a?(IPAddr)
         Importer.cloudflare_ips.any? { |range| range.include?(ip) }
       rescue IPAddr::Error
         false
