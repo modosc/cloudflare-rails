@@ -12,7 +12,7 @@ module CloudflareRails
         false
       end
 
-      @req.cloudflare_client_ip(own_proxy) || super
+      ClientIp.resolve(@req, own_proxy) || super
     end
   end
 end

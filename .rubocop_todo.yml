@@ -14,12 +14,6 @@ Lint/ConstantDefinitionInBlock:
     - 'spec/support/ip_resolution.rb'
 
 # Offense count: 1
-# Configuration parameters: AllowComments, AllowNil.
-Lint/SuppressedException:
-  Exclude:
-    - 'lib/cloudflare_rails/check_trusted_proxies.rb'
-
-# Offense count: 1
 # Configuration parameters: AllowedMethods, AllowedPatterns, CountRepeatedAttributes.
 Metrics/AbcSize:
   Max: 18
@@ -95,13 +89,6 @@ Rails/CompactBlank:
 Rails/RakeEnvironment:
   Exclude:
     - 'Rakefile'
-
-# Offense count: 1
-# This cop supports safe autocorrection (--autocorrect).
-# Configuration parameters: AllowOnConstant, AllowOnSelfClass.
-Style/CaseEquality:
-  Exclude:
-    - 'lib/cloudflare_rails/check_trusted_proxies.rb'
 
 # Offense count: 2
 # This cop supports safe autocorrection (--autocorrect).
