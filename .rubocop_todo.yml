@@ -69,6 +69,7 @@ RSpec/NestedGroups:
 # SupportedInflectors: default, active_support
 RSpec/SpecFilePathFormat:
   Exclude:
+    - 'spec/cloudflare/client_ip_spec.rb'
     - 'spec/cloudflare/ip_resolution_spec.rb'
     - 'spec/cloudflare/rails_spec.rb'
 
