@@ -113,5 +113,20 @@ describe CloudflareRails::ClientIp do
     it 'splits X-Forwarded-For on commas and whitespace' do
       expect(resolve('REMOTE_ADDR' => edge, 'HTTP_X_FORWARDED_FOR' => "5.6.7.8,\t1.2.3.4 ")).to eq('1.2.3.4')
     end
+
+    it 'ignores a port on an X-Forwarded-For entry' do
+      env = { 'REMOTE_ADDR' => '10.1.1.1', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4:5555, #{edge}:443, 10.2.2.2:4711" }
+      expect(resolve(env)).to eq('1.2.3.4')
+    end
+
+    it 'ignores brackets and a port on an IPv6 entry' do
+      env = { 'REMOTE_ADDR' => '10.1.1.1', 'HTTP_X_FORWARDED_FOR' => '[2001:db8::1], [2a06:98c0:3600::103]:443' }
+      expect(resolve(env)).to eq('2001:db8::1')
+    end
+
+    it 'skips entries that are not addresses' do
+      env = { 'REMOTE_ADDR' => '10.1.1.1', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, unknown, #{edge}, unknown" }
+      expect(resolve(env)).to eq('1.2.3.4')
+    end
   end
 end

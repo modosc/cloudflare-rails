@@ -32,11 +32,18 @@ module CloudflareRails
 
       # nearest hop first. only X-Forwarded-For, since cloudflare doesn't maintain Forwarded.
       def forwarding_chain(request)
-        split(request.get_header('REMOTE_ADDR')) + split(request.get_header('HTTP_X_FORWARDED_FOR')).reverse
+        hops = split(request.get_header('REMOTE_ADDR')) + split(request.get_header('HTTP_X_FORWARDED_FOR')).reverse
+        hops.filter_map { |hop| address(hop) }
       end
 
       def split(header)
         header.to_s.strip.split(/[,\s]+/)
+      end
+
+      # like rack and rails: drop ports and brackets, and skip anything that isn't an address
+      def address(hop)
+        ip = hop[/\A\[(.+)\]/, 1] || hop.sub(/\A([^:]+):\d+\z/, '\1')
+        ip if host_address?(ip)
       end
 
       def edge_index(chain, own_proxy)
