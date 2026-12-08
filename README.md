@@ -108,9 +108,9 @@ You can use the `#cloudflare?` method from this gem to block all non-Cloudflare 
 Note that the request may optionally pass through additional trusted proxies, so it will return `true` for any of these scenarios:
 
 - `REMOTE_ADDR: CloudFlare`
-- `REMOTE_ADDR: trusted_proxy`, `X_HTTP_FORWARDED_FOR: CloudFlare`
-- `REMOTE_ADDR: trusted_proxy`, `X_HTTP_FORWARDED_FOR: CloudFlare,trusted_proxy2`
-- `REMOTE_ADDR: trusted_proxy`, `X_HTTP_FORWARDED_FOR: untrusted,CloudFlare`
+- `REMOTE_ADDR: trusted_proxy`, `HTTP_X_FORWARDED_FOR: CloudFlare`
+- `REMOTE_ADDR: trusted_proxy`, `HTTP_X_FORWARDED_FOR: CloudFlare,trusted_proxy2`
+- `REMOTE_ADDR: trusted_proxy`, `HTTP_X_FORWARDED_FOR: untrusted,CloudFlare`
 
 but it will return `false` if CloudFlare comes to the left of an untrusted IP in `X-Forwarded-For`.
 
