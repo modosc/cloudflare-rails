@@ -7,7 +7,6 @@ describe CloudflareRails do
     describe 'Railtie' do
       include_context 'with a rails app'
 
-      # functional tests - maybe duplicate of the remote_ip/ip tests above?
       describe 'middleware', type: :request do
         include_context 'with ip resolution helpers'
 
@@ -33,6 +32,37 @@ describe CloudflareRails do
               env = { 'REMOTE_ADDR' => '203.0.113.10', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4, not-an-ip' }
               expect(remote_ip(env)[0]).to eq('1.2.3.4')
             end
+          end
+        end
+
+        describe 'request.ip with a custom Rack::Request.ip_filter' do
+          around do |example|
+            original = Rack::Request.ip_filter
+            Rack::Request.ip_filter = ->(ip) { ip == '203.0.113.10' || original.call(ip) }
+            example.run
+          ensure
+            Rack::Request.ip_filter = original
+          end
+
+          it 'skips the proxy and trusts the cloudflare hop behind it' do
+            env = { 'REMOTE_ADDR' => '203.0.113.10', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, #{cf_ip}",
+                    'HTTP_CF_CONNECTING_IP' => '9.9.9.9' }
+            expect(ip(env)[0]).to eq('9.9.9.9')
+          end
+        end
+
+        describe 'request.remote_ip with a Client-Ip that disagrees with X-Forwarded-For' do
+          let(:spoofed_env) do
+            { 'REMOTE_ADDR' => cf_ip, 'HTTP_X_FORWARDED_FOR' => '1.2.3.4', 'HTTP_CF_CONNECTING_IP' => '1.2.3.4',
+              'HTTP_CLIENT_IP' => '6.6.6.6' }
+          end
+
+          it 'still raises through a cloudflare hop' do
+            expect { remote_ip(spoofed_env) }.to raise_error(ActionDispatch::RemoteIp::IpSpoofAttackError)
+          end
+
+          it 'resolves the visitor when ip_spoofing_check is off', ip_spoofing_check: false do
+            expect(remote_ip(spoofed_env)[0]).to eq('1.2.3.4')
           end
         end
 

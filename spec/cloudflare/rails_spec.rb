@@ -96,6 +96,16 @@ describe CloudflareRails do
           end
         end
 
+        describe '#cloudflare_ip?' do
+          it 'is true for a CloudFlare address' do
+            expect(Rack::Request.new({}).cloudflare_ip?('197.234.240.1')).to be(true)
+          end
+
+          it 'is false for any other address' do
+            expect(Rack::Request.new({}).cloudflare_ip?('8.8.4.4')).to be(false)
+          end
+        end
+
         describe '#cloudflare_client_ip' do
           def client_ip(env)
             Rack::Request.new(env).cloudflare_client_ip
@@ -118,6 +128,13 @@ describe CloudflareRails do
           it 'is nil when CloudFlare supplied no usable address' do
             expect(client_ip('REMOTE_ADDR' => '197.234.240.1', 'HTTP_CF_CONNECTING_IP' => '10.0.0.0/8')).to be_nil
           end
+        end
+
+        # CloudflareRails::GetIp reads these, and they are private to rails
+        it 'patches a GetIp that still has the internals we rely on' do
+          get_ip = ActionDispatch::RemoteIp::GetIp.new(Rack::Request.new({}), true, [])
+          expect(get_ip.instance_variables).to include(:@req, :@proxies)
+          expect(get_ip).to respond_to(:calculate_ip)
         end
 
         it 'does not treat CloudFlare addresses as trusted proxies' do

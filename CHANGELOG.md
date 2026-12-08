@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking, security:** trust exactly one Cloudflare hop and take the visitor from `CF-Connecting-IP`, so a Cloudflare Worker or a client-supplied `Forwarded` header can no longer choose `request.ip` / `request.remote_ip` (https://github.com/modosc/cloudflare-rails/issues/257)
 - Cloudflare ranges are no longer added to `trusted_proxy?` or `ActionDispatch::RemoteIp#proxies`; `CloudflareRails::RemoteIpProxies` is replaced by `CloudflareRails::GetIp`
-- Add `Rack::Request#cloudflare_client_ip`
+- Add `Rack::Request#cloudflare_client_ip` and `CloudflareRails::ClientIp`
 
 ## [7.0.0]
 

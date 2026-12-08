@@ -5,9 +5,11 @@ RSpec.shared_context 'with a rails app' do
     ActiveSupport::Dependencies.autoload_once_paths = []
     ActiveSupport::Dependencies.autoload_paths = []
     proxies = RSpec.current_example.metadata[:trusted_proxies]
+    spoofing_check = RSpec.current_example.metadata.fetch(:ip_spoofing_check, true)
     Class.new(Rails::Application) do
       # railtie config is shared between app classes, so always reset it
       config.action_dispatch.trusted_proxies = proxies
+      config.action_dispatch.ip_spoofing_check = spoofing_check
       config.load_defaults Rails.gem_version.version.to_f
       config.eager_load = false
       config.active_support.deprecation = :stderr
@@ -28,7 +30,7 @@ RSpec.shared_context 'with a rails app' do
   end
 
   # these are the same bodies as our fallbacks _except_ we remove one entry from each.
-  # this way we can tell when we use the fallback values and whwn we're using the (mocked)
+  # this way we can tell when we use the fallback values and when we're using the (mocked)
   # return values from our http calls
   let(:ips_v4_body) do
     ips_v4 = CloudflareRails::FallbackIps::IPS_V4_BODY.dup.split("\n")

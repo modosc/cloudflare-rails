@@ -9,7 +9,7 @@ module CloudflareRails
     class << self
       def cloudflare_ip?(ip)
         Importer.cloudflare_ips.any? { |range| range.include?(ip) }
-      rescue IPAddr::InvalidAddressError
+      rescue IPAddr::Error
         false
       end
 

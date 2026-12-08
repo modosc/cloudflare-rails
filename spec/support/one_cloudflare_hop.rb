@@ -3,7 +3,7 @@
 # Exactly one cloudflare hop is trusted: the edge. Everything left of it is client-controlled,
 # except CF-Connecting-IP, which the edge sets.
 RSpec.shared_examples 'one cloudflare hop' do |assertion, *args|
-  let(:edge) { '197.234.240.1' }
+  let(:edge) { cf_ip }
   # a worker's egress address, itself inside a cloudflare range
   let(:worker) { '2a06:98c0:3600::103' }
   # a cloudflare address outside the first v4 range (the mocked bodies drop that one)
@@ -63,8 +63,9 @@ RSpec.shared_examples 'one cloudflare hop' do |assertion, *args|
     it_behaves_like assertion, *args
   end
 
-  # rack 3 prefers Forwarded, which cloudflare passes through untouched
-  context 'with a client-supplied Forwarded header behind a cloudflare hop' do
+  # rack 3 prefers Forwarded, which cloudflare passes through untouched. newer rails
+  # raises on a Forwarded / X-Forwarded-For mismatch, so the spoofing check is off here.
+  context 'with a client-supplied Forwarded header behind a cloudflare hop', ip_spoofing_check: false do
     let(:env) { { 'REMOTE_ADDR' => edge, 'HTTP_X_FORWARDED_FOR' => '9.9.9.9', 'HTTP_FORWARDED' => 'for=1.2.3.4' } }
     let(:expected_ip) { '9.9.9.9' }
 

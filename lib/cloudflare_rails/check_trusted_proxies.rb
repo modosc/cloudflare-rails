@@ -2,7 +2,8 @@
 
 module CloudflareRails
   # patch rack::request::helpers so request.ip trusts exactly one cloudflare hop,
-  # using rack's own trusted proxy list for everything nearer.
+  # using rack's own trusted proxy list for everything nearer. the name predates
+  # one-hop trust and is kept for compatibility.
   module CheckTrustedProxies
     delegate :cloudflare_ip?, to: 'CloudflareRails::ClientIp'
 

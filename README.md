@@ -66,7 +66,7 @@ Only one hop is trusted because Cloudflare's ranges are shared: a Cloudflare Wor
 
 ## Securing your origin
 
-Cloudflare's addresses [are shared across customers](https://developers.cloudflare.com/fundamentals/security/protect-your-origin-server/), so a connection from one doesn't prove it came through _your_ zone. A Worker that connects straight to your origin can set `CF-Connecting-IP` to anything, and no library can detect that. If you rely on `request.ip` / `request.remote_ip` for rate limiting or access control, also authenticate the origin connection with [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), zone-level [Authenticated Origin Pulls](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/) using your own certificate, or a secret header added by a Transform Rule.
+Cloudflare's addresses [are shared across customers](https://developers.cloudflare.com/fundamentals/security/protect-your-origin-server/), so a connection from one doesn't prove it came through _your_ zone. A Worker that connects straight to your origin can set `CF-Connecting-IP` (and the `X-Forwarded-For` entry used when it is missing) to anything, and no library can detect that. If you rely on `request.ip` / `request.remote_ip` for rate limiting or access control, also authenticate the origin connection with [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), zone-level [Authenticated Origin Pulls](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/) using your own certificate, or a secret header added by a Transform Rule.
 
 ### Why not use `config.action_dispatch.trusted_proxies` or `Rack::Request.ip_filter?`
 
