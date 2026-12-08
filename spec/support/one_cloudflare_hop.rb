@@ -1,0 +1,123 @@
+# frozen_string_literal: true
+
+# Exactly one cloudflare hop is trusted: the edge. Everything left of it is client-controlled,
+# except CF-Connecting-IP, which the edge sets.
+RSpec.shared_examples 'one cloudflare hop' do |assertion, *args|
+  let(:edge) { '197.234.240.1' }
+  # a worker's egress address, itself inside a cloudflare range
+  let(:worker) { '2a06:98c0:3600::103' }
+  # a cloudflare address outside the first v4 range (the mocked bodies drop that one)
+  let(:cf2) { '104.16.0.1' }
+
+  context 'with a worker through the zone with CF-Connecting-IP' do
+    let(:env) do
+      { 'REMOTE_ADDR' => edge, 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, #{worker}", 'HTTP_CF_CONNECTING_IP' => worker }
+    end
+    let(:expected_ip) { worker }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with a worker through the zone without CF-Connecting-IP' do
+    let(:env) { { 'REMOTE_ADDR' => edge, 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, #{worker}" } }
+    let(:expected_ip) { worker }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with a worker through the zone behind a local proxy with CF-Connecting-IP' do
+    let(:env) do
+      { 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, #{worker}, #{edge}",
+        'HTTP_CF_CONNECTING_IP' => worker }
+    end
+    let(:expected_ip) { worker }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with a worker through the zone behind a local proxy without CF-Connecting-IP' do
+    let(:env) { { 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, #{worker}, #{edge}" } }
+    let(:expected_ip) { worker }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with a visitor address inside a cloudflare range' do
+    let(:env) { { 'REMOTE_ADDR' => edge, 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, #{cf2}" } }
+    let(:expected_ip) { cf2 }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with CF-Connecting-IP and a different X-Forwarded-For behind a cloudflare hop' do
+    let(:env) { { 'REMOTE_ADDR' => edge, 'HTTP_X_FORWARDED_FOR' => '1.2.3.4', 'HTTP_CF_CONNECTING_IP' => '9.9.9.9' } }
+    let(:expected_ip) { '9.9.9.9' }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with CF-Connecting-IP without X-Forwarded-For' do
+    let(:env) { { 'REMOTE_ADDR' => edge, 'HTTP_CF_CONNECTING_IP' => '9.9.9.9' } }
+    let(:expected_ip) { '9.9.9.9' }
+
+    it_behaves_like assertion, *args
+  end
+
+  # rack 3 prefers Forwarded, which cloudflare passes through untouched
+  context 'with a client-supplied Forwarded header behind a cloudflare hop' do
+    let(:env) { { 'REMOTE_ADDR' => edge, 'HTTP_X_FORWARDED_FOR' => '9.9.9.9', 'HTTP_FORWARDED' => 'for=1.2.3.4' } }
+    let(:expected_ip) { '9.9.9.9' }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with a CF-Connecting-IP that is a range, not an address' do
+    let(:env) { { 'REMOTE_ADDR' => edge, 'HTTP_X_FORWARDED_FOR' => '9.9.9.9', 'HTTP_CF_CONNECTING_IP' => '10.0.0.0/8' } }
+    let(:expected_ip) { '9.9.9.9' }
+
+    it_behaves_like assertion, *args
+  end
+
+  # the rest already held before one-hop trust and must keep holding
+  context 'with CF-Connecting-IP from a non-cloudflare peer' do
+    let(:env) { { 'REMOTE_ADDR' => '8.8.4.4', 'HTTP_CF_CONNECTING_IP' => '1.2.3.4' } }
+    let(:expected_ip) { '8.8.4.4' }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with CF-Connecting-IP from a non-cloudflare peer behind a local proxy' do
+    let(:env) do
+      { 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '8.8.4.4', 'HTTP_CF_CONNECTING_IP' => '1.2.3.4' }
+    end
+    let(:expected_ip) { '8.8.4.4' }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with an untrusted hop between cloudflare and the app' do
+    let(:env) do
+      { 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, #{edge}, 8.8.4.4",
+        'HTTP_CF_CONNECTING_IP' => '1.2.3.4' }
+    end
+    let(:expected_ip) { '8.8.4.4' }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with an invalid CF-Connecting-IP' do
+    let(:env) { { 'REMOTE_ADDR' => edge, 'HTTP_X_FORWARDED_FOR' => '1.2.3.4', 'HTTP_CF_CONNECTING_IP' => 'not-an-ip' } }
+    let(:expected_ip) { '1.2.3.4' }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with an IPv6 visitor' do
+    let(:env) do
+      { 'REMOTE_ADDR' => edge, 'HTTP_X_FORWARDED_FOR' => '1.2.3.4, 2001:db8::1', 'HTTP_CF_CONNECTING_IP' => '2001:db8::1' }
+    end
+    let(:expected_ip) { '2001:db8::1' }
+
+    it_behaves_like assertion, *args
+  end
+end

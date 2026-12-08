@@ -11,16 +11,7 @@
 # AllowedMethods: enums
 Lint/ConstantDefinitionInBlock:
   Exclude:
-    - 'spec/cloudflare/rails_spec.rb'
-
-# Offense count: 1
-# This cop supports unsafe autocorrection (--autocorrect-all).
-# Configuration parameters: AllowedMethods, InferNonNilReceiver, AdditionalNilMethods.
-# AllowedMethods: instance_of?, kind_of?, is_a?, eql?, respond_to?, equal?, presence, present?
-# AdditionalNilMethods: present?, blank?, try, try!
-Lint/RedundantSafeNavigation:
-  Exclude:
-    - 'spec/cloudflare/rails_spec.rb'
+    - 'spec/support/ip_resolution.rb'
 
 # Offense count: 1
 # Configuration parameters: AllowComments, AllowNil.
@@ -59,33 +50,13 @@ RSpec/AnyInstance:
     - 'spec/cloudflare/rails_spec.rb'
 
 # Offense count: 1
-# Configuration parameters: Prefixes, AllowedPatterns.
-# Prefixes: when, with, without
-RSpec/ContextWording:
-  Exclude:
-    - 'spec/cloudflare/rails_spec.rb'
-
-# Offense count: 2
-# This cop supports safe autocorrection (--autocorrect).
-# Configuration parameters: CustomTransform, IgnoredWords, DisallowedExamples.
-# DisallowedExamples: works
-RSpec/ExampleWording:
-  Exclude:
-    - 'spec/cloudflare/rails_spec.rb'
-
-# Offense count: 1
 RSpec/LeakyConstantDeclaration:
   Exclude:
-    - 'spec/cloudflare/rails_spec.rb'
+    - 'spec/support/ip_resolution.rb'
 
 # Offense count: 5
 RSpec/MultipleExpectations:
   Max: 2
-
-# Offense count: 15
-# Configuration parameters: AllowSubject.
-RSpec/MultipleMemoizedHelpers:
-  Max: 14
 
 # Offense count: 3
 # Configuration parameters: EnforcedStyle, IgnoreSharedExamples.
@@ -104,13 +75,14 @@ RSpec/NestedGroups:
 # SupportedInflectors: default, active_support
 RSpec/SpecFilePathFormat:
   Exclude:
+    - 'spec/cloudflare/ip_resolution_spec.rb'
     - 'spec/cloudflare/rails_spec.rb'
 
 # Offense count: 1
 # This cop supports unsafe autocorrection (--autocorrect-all).
 Rails/ApplicationController:
   Exclude:
-    - 'spec/cloudflare/rails_spec.rb'
+    - 'spec/support/ip_resolution.rb'
 
 # Offense count: 1
 # This cop supports unsafe autocorrection (--autocorrect-all).
