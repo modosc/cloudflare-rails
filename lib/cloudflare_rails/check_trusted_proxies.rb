@@ -1,32 +1,23 @@
 # frozen_string_literal: true
 
 module CloudflareRails
-  # patch rack::request::helpers to use our cloudflare ips - this way request.ip is
-  # correct inside of rack and rails
+  # patch rack::request::helpers so request.ip trusts exactly one cloudflare hop,
+  # using rack's own trusted proxy list for everything nearer. the name predates
+  # one-hop trust and is kept for compatibility.
   module CheckTrustedProxies
-    def cloudflare_ip?(ip)
-      Importer.cloudflare_ips.any? do |proxy|
-        proxy === ip
-      rescue IPAddr::InvalidAddressError
-      end
-    end
-
-    def trusted_proxy?(ip)
-      cloudflare_ip?(ip) || super
-    end
+    delegate :cloudflare_ip?, to: 'CloudflareRails::ClientIp'
 
     def cloudflare?
-      remote_addresses = split_header(get_header('REMOTE_ADDR'))
-      forwarded_for = self.forwarded_for || []
+      ClientIp.through_cloudflare?(self, method(:trusted_proxy?))
+    end
 
-      # Select only the trusted prefix of REMOTE_ADDR + X_HTTP_FORWARDED_FOR
-      trusted_proxies = (remote_addresses + forwarded_for.reverse).take_while do |ip|
-        trusted_proxy?(ip)
-      end
+    def ip
+      cloudflare_client_ip || super
+    end
 
-      trusted_proxies.any? do |ip|
-        cloudflare_ip?(ip)
-      end
+    # the visitor's address if the nearest untrusted hop is cloudflare, otherwise nil
+    def cloudflare_client_ip
+      ClientIp.resolve(self, method(:trusted_proxy?))
     end
   end
 end
