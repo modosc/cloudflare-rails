@@ -44,38 +44,29 @@ RSpec.shared_context 'with ip resolution helpers' do
   end
 
   # based on code from https://github.com/rails/rails/blob/7f18ea14c893cb5c9f04d4fda9661126758332b5/railties/test/application/middleware/remote_ip_test.rb
-  def remote_ip(env = {})
-    remote_ip = nil
+  def resolve(method, env)
+    resolved = nil
     env = Rack::MockRequest.env_for('/').merge(env).merge!(
       'action_dispatch.show_exceptions' => false,
       'action_dispatch.key_generator' => ActiveSupport::KeyGenerator.new('b3c631c314c0bbca50c1b2843150fe33')
     )
 
     endpoint = proc do |e|
-      remote_ip = ActionDispatch::Request.new(e).remote_ip
-      [200, {}, [remote_ip]]
+      resolved = ActionDispatch::Request.new(e).public_send(method)
+      [200, {}, [resolved]]
     end
 
     rails_app.middleware.build(endpoint).call(env)
     # return our ip _and_ our env hash
-    [remote_ip, env]
+    [resolved, env]
+  end
+
+  def remote_ip(env = {})
+    resolve(:remote_ip, env)
   end
 
   def ip(env = {})
-    ip = nil
-    env = Rack::MockRequest.env_for('/').merge(env).merge!(
-      'action_dispatch.show_exceptions' => false,
-      'action_dispatch.key_generator' => ActiveSupport::KeyGenerator.new('b3c631c314c0bbca50c1b2843150fe33')
-    )
-
-    endpoint = proc do |e|
-      ip = ActionDispatch::Request.new(e).ip
-      [200, {}, [ip]]
-    end
-
-    rails_app.middleware.build(endpoint).call(env)
-    # return our ip _and_ our env hash
-    [ip, env]
+    resolve(:ip, env)
   end
 end
 

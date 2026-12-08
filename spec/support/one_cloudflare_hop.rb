@@ -78,6 +78,20 @@ RSpec.shared_examples 'one cloudflare hop' do |assertion, *args|
     it_behaves_like assertion, *args
   end
 
+  context 'with an IPv6 cloudflare edge' do
+    let(:env) { { 'REMOTE_ADDR' => '2a06:98c0:3600::1', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4' } }
+    let(:expected_ip) { '1.2.3.4' }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with only a cloudflare edge and no client headers' do
+    let(:env) { { 'REMOTE_ADDR' => edge } }
+    let(:expected_ip) { edge }
+
+    it_behaves_like assertion, *args
+  end
+
   # the rest already held before one-hop trust and must keep holding
   context 'with CF-Connecting-IP from a non-cloudflare peer' do
     let(:env) { { 'REMOTE_ADDR' => '8.8.4.4', 'HTTP_CF_CONNECTING_IP' => '1.2.3.4' } }
