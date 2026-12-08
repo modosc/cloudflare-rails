@@ -68,7 +68,7 @@ If the nearest untrusted address is not Cloudflare's, the stock `rack` / `rails`
 
 Only one hop is trusted because Cloudflare's ranges are shared: a Cloudflare Worker in anyone's account connects from them too, and everything it puts in `X-Forwarded-For` is its own choice.
 
-### Why not use `config.action_dispatch.trusted_proxies` or `Rack::Request.ip_filter?`
+### Why not use `config.action_dispatch.trusted_proxies` or `Rack::Request.ip_filter`?
 
 By default Rails includes the [ActionDispatch::RemoteIp](https://api.rubyonrails.org/classes/ActionDispatch/RemoteIp.html) middleware. This middleware uses a default list of [trusted proxies](https://github.com/rails/rails/blob/6b93fff8af32ef5e91f4ec3cfffb081d0553faf0/actionpack/lib/action_dispatch/middleware/remote_ip.rb#L36C5-L42). Any values from `config.action_dispatch.trusted_proxies` are appended to this list. If you were to set `config.action_dispatch.trusted_proxies` to the current list of Cloudflare IP addresses `request.remote_ip` would work correctly.
 
