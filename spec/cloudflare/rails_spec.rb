@@ -15,49 +15,39 @@ module IpScenarioFixtures
 
   WORKER_ENV = { 'REMOTE_ADDR' => EDGE, XFF => "1.2.3.4, #{WORKER}", CCIP => WORKER }.freeze
   WORKER_PROXY_ENV = { 'REMOTE_ADDR' => '127.0.0.1', XFF => "1.2.3.4, #{WORKER}, #{EDGE}", CCIP => WORKER }.freeze
-end
 
-IP_SCENARIOS = [
-  { name: 'a worker through the zone with CF-Connecting-IP',
-    env: IpScenarioFixtures::WORKER_ENV, expected: IpScenarioFixtures::WORKER },
-  { name: 'a worker through the zone without CF-Connecting-IP',
-    env: IpScenarioFixtures::WORKER_ENV.except(IpScenarioFixtures::CCIP), expected: IpScenarioFixtures::WORKER },
-  { name: 'a worker through the zone behind a local proxy with CF-Connecting-IP',
-    env: IpScenarioFixtures::WORKER_PROXY_ENV, expected: IpScenarioFixtures::WORKER },
-  { name: 'a worker through the zone behind a local proxy without CF-Connecting-IP',
-    env: IpScenarioFixtures::WORKER_PROXY_ENV.except(IpScenarioFixtures::CCIP),
-    expected: IpScenarioFixtures::WORKER },
-  { name: 'a visitor address inside a cloudflare range',
-    env: { 'REMOTE_ADDR' => '197.234.240.1', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4, 104.16.0.1' },
-    expected: '104.16.0.1' },
-  { name: 'CF-Connecting-IP and a different X-Forwarded-For behind a cloudflare hop',
-    env: { 'REMOTE_ADDR' => '197.234.240.1', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4',
-           'HTTP_CF_CONNECTING_IP' => '9.9.9.9' },
-    expected: '9.9.9.9' },
-  { name: 'CF-Connecting-IP without X-Forwarded-For',
-    env: { 'REMOTE_ADDR' => '197.234.240.1', 'HTTP_CF_CONNECTING_IP' => '9.9.9.9' }, expected: '9.9.9.9' },
-  # rack 3 prefers Forwarded, which cloudflare passes through untouched
-  { name: 'a client-supplied Forwarded header behind a cloudflare hop',
-    env: { 'REMOTE_ADDR' => '197.234.240.1', 'HTTP_X_FORWARDED_FOR' => '9.9.9.9', 'HTTP_FORWARDED' => 'for=1.2.3.4' },
-    expected: '9.9.9.9' },
-  { name: 'regression guards: CF-Connecting-IP from a non-cloudflare peer',
-    env: { 'REMOTE_ADDR' => '8.8.4.4', 'HTTP_CF_CONNECTING_IP' => '1.2.3.4' }, expected: '8.8.4.4' },
-  { name: 'regression guards: CF-Connecting-IP from a non-cloudflare peer behind a local proxy',
-    env: { 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '8.8.4.4', 'HTTP_CF_CONNECTING_IP' => '1.2.3.4' },
-    expected: '8.8.4.4' },
-  { name: 'regression guards: an untrusted hop between cloudflare and the app',
-    env: { 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4, 197.234.240.1, 8.8.4.4',
-           'HTTP_CF_CONNECTING_IP' => '1.2.3.4' },
-    expected: '8.8.4.4' },
-  { name: 'regression guards: an invalid CF-Connecting-IP',
-    env: { 'REMOTE_ADDR' => '197.234.240.1', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4',
-           'HTTP_CF_CONNECTING_IP' => 'not-an-ip' },
-    expected: '1.2.3.4' },
-  { name: 'regression guards: an IPv6 visitor',
-    env: { 'REMOTE_ADDR' => '197.234.240.1', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4, 2001:db8::1',
-           'HTTP_CF_CONNECTING_IP' => '2001:db8::1' },
-    expected: '2001:db8::1' }
-].freeze
+  SCENARIOS = [
+    { name: 'a worker through the zone with CF-Connecting-IP', env: WORKER_ENV, expected: WORKER },
+    { name: 'a worker through the zone without CF-Connecting-IP', env: WORKER_ENV.except(CCIP), expected: WORKER },
+    { name: 'a worker through the zone behind a local proxy with CF-Connecting-IP',
+      env: WORKER_PROXY_ENV, expected: WORKER },
+    { name: 'a worker through the zone behind a local proxy without CF-Connecting-IP',
+      env: WORKER_PROXY_ENV.except(CCIP), expected: WORKER },
+    { name: 'a visitor address inside a cloudflare range',
+      env: { 'REMOTE_ADDR' => EDGE, XFF => "1.2.3.4, #{CF2}" }, expected: CF2 },
+    { name: 'CF-Connecting-IP and a different X-Forwarded-For behind a cloudflare hop',
+      env: { 'REMOTE_ADDR' => EDGE, XFF => '1.2.3.4', CCIP => '9.9.9.9' }, expected: '9.9.9.9' },
+    { name: 'CF-Connecting-IP without X-Forwarded-For',
+      env: { 'REMOTE_ADDR' => EDGE, CCIP => '9.9.9.9' }, expected: '9.9.9.9' },
+    # rack 3 prefers Forwarded, which cloudflare passes through untouched
+    { name: 'a client-supplied Forwarded header behind a cloudflare hop',
+      env: { 'REMOTE_ADDR' => EDGE, XFF => '9.9.9.9', 'HTTP_FORWARDED' => 'for=1.2.3.4' }, expected: '9.9.9.9' },
+    { name: 'a CF-Connecting-IP that is a range, not an address',
+      env: { 'REMOTE_ADDR' => EDGE, XFF => '9.9.9.9', CCIP => '10.0.0.0/8' }, expected: '9.9.9.9' },
+    # the rest already held before one-hop trust and must keep holding
+    { name: 'CF-Connecting-IP from a non-cloudflare peer',
+      env: { 'REMOTE_ADDR' => '8.8.4.4', CCIP => '1.2.3.4' }, expected: '8.8.4.4' },
+    { name: 'CF-Connecting-IP from a non-cloudflare peer behind a local proxy',
+      env: { 'REMOTE_ADDR' => '127.0.0.1', XFF => '8.8.4.4', CCIP => '1.2.3.4' }, expected: '8.8.4.4' },
+    { name: 'an untrusted hop between cloudflare and the app',
+      env: { 'REMOTE_ADDR' => '127.0.0.1', XFF => "1.2.3.4, #{EDGE}, 8.8.4.4", CCIP => '1.2.3.4' },
+      expected: '8.8.4.4' },
+    { name: 'an invalid CF-Connecting-IP',
+      env: { 'REMOTE_ADDR' => EDGE, XFF => '1.2.3.4', CCIP => 'not-an-ip' }, expected: '1.2.3.4' },
+    { name: 'an IPv6 visitor',
+      env: { 'REMOTE_ADDR' => EDGE, XFF => '1.2.3.4, 2001:db8::1', CCIP => '2001:db8::1' }, expected: '2001:db8::1' }
+  ].freeze
+end
 
 describe CloudflareRails do
   context(format('%s rack-attack %s', ENV['RACK_ATTACK'] ? 'with' : 'without', ENV.fetch('RACK_ATTACK', nil))) do
@@ -69,7 +59,10 @@ describe CloudflareRails do
       let!(:rails_app) do
         ActiveSupport::Dependencies.autoload_once_paths = []
         ActiveSupport::Dependencies.autoload_paths = []
+        proxies = RSpec.current_example.metadata[:trusted_proxies]
         Class.new(Rails::Application) do
+          # railtie config is shared between app classes, so always reset it
+          config.action_dispatch.trusted_proxies = proxies
           config.load_defaults Rails.gem_version.version.to_f
           config.eager_load = false
           config.active_support.deprecation = :stderr
@@ -212,6 +205,35 @@ describe CloudflareRails do
             expect(Rack::Request.new('REMOTE_ADDR' => '10.1.1.1', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4')).not_to be_cloudflare
           end
         end
+
+        describe '#cloudflare_client_ip' do
+          def client_ip(env)
+            Rack::Request.new(env).cloudflare_client_ip
+          end
+
+          it 'is nil when the request did not come through CloudFlare' do
+            expect(client_ip('REMOTE_ADDR' => '8.8.4.4', 'HTTP_CF_CONNECTING_IP' => '1.2.3.4')).to be_nil
+          end
+
+          it 'is CF-Connecting-IP when that is an address' do
+            expect(client_ip('REMOTE_ADDR' => '197.234.240.1', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4',
+                             'HTTP_CF_CONNECTING_IP' => '9.9.9.9')).to eq('9.9.9.9')
+          end
+
+          it 'is the entry before the edge when CF-Connecting-IP is missing' do
+            expect(client_ip('REMOTE_ADDR' => '197.234.240.1', 'HTTP_X_FORWARDED_FOR' => '5.6.7.8, 1.2.3.4'))
+              .to eq('1.2.3.4')
+          end
+
+          it 'is nil when CloudFlare supplied no usable address' do
+            expect(client_ip('REMOTE_ADDR' => '197.234.240.1', 'HTTP_CF_CONNECTING_IP' => '10.0.0.0/8')).to be_nil
+          end
+        end
+
+        it 'does not treat CloudFlare addresses as trusted proxies' do
+          expect(Rack::Request.new({}).trusted_proxy?('197.234.240.1')).to be(false)
+          expect(ActionDispatch::RemoteIp.new(->(_env) {}).proxies).to(be_none { |proxy| proxy.include?('197.234.240.1') })
+        end
       end
 
       # functional tests - maybe duplicate of the remote_ip/ip tests above?
@@ -293,6 +315,31 @@ describe CloudflareRails do
           [ip, env]
         end
 
+        # rack keeps its own proxy list, so only remote_ip sees these
+        describe 'request.remote_ip with custom config.action_dispatch.trusted_proxies' do
+          let(:proxy_env) do
+            { 'REMOTE_ADDR' => '203.0.113.10', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, #{cf_ip}",
+              'HTTP_CF_CONNECTING_IP' => '9.9.9.9' }
+          end
+
+          { 'an IPAddr' => IPAddr.new('203.0.113.0/24'),
+            'a string' => '203.0.113.10',
+            'a regexp' => /\A203\.0\.113\./ }.each do |kind, proxy|
+            context "with #{kind}", trusted_proxies: [proxy] do
+              it 'skips the proxy and trusts the cloudflare hop behind it' do
+                expect(remote_ip(proxy_env)[0]).to eq('9.9.9.9')
+              end
+            end
+          end
+
+          context 'with a malformed address behind the proxy', trusted_proxies: [IPAddr.new('203.0.113.0/24')] do
+            it 'falls back to rails without raising' do
+              env = { 'REMOTE_ADDR' => '203.0.113.10', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4, not-an-ip' }
+              expect(remote_ip(env)[0]).to eq('1.2.3.4')
+            end
+          end
+        end
+
         # test two different ways:
         #
         # 1) using the ip/remote_ip methods from above
@@ -350,7 +397,7 @@ describe CloudflareRails do
               it_behaves_like 'it gets the correct ip address from rack'
             end
 
-            IP_SCENARIOS.each do |scenario|
+            IpScenarioFixtures::SCENARIOS.each do |scenario|
               context "with #{scenario[:name]}" do
                 let(:env) { scenario[:env] }
                 let(:expected_ip) { scenario[:expected] }
@@ -412,7 +459,7 @@ describe CloudflareRails do
               it_behaves_like 'it gets the correct ip address from rails'
             end
 
-            IP_SCENARIOS.each do |scenario|
+            IpScenarioFixtures::SCENARIOS.each do |scenario|
               context "with #{scenario[:name]}" do
                 let(:env) { scenario[:env] }
                 let(:expected_ip) { scenario[:expected] }

@@ -12,8 +12,8 @@ module CloudflareRails
       end
     end
 
-    def cloudflare?(&)
-      !cloudflare_edge_index(cloudflare_forwarding_chain, &).nil?
+    def cloudflare?
+      !cloudflare_edge_index(cloudflare_forwarding_chain, method(:trusted_proxy?)).nil?
     end
 
     def ip
@@ -21,15 +21,16 @@ module CloudflareRails
     end
 
     # the visitor's address if the nearest untrusted hop is cloudflare, otherwise
-    # nil. the block overrides which addresses count as our own proxies.
-    def cloudflare_client_ip(&)
+    # nil. own_proxy decides which addresses are our own proxies; rails passes
+    # its own list, which is configured separately from rack's.
+    def cloudflare_client_ip(own_proxy = method(:trusted_proxy?))
       chain = cloudflare_forwarding_chain
-      edge = cloudflare_edge_index(chain, &)
+      edge = cloudflare_edge_index(chain, own_proxy)
       return unless edge
 
       # CF-Connecting-IP is set by the edge; anything further left in
       # X-Forwarded-For than the next entry is client-supplied.
-      [get_header('HTTP_CF_CONNECTING_IP')&.strip, chain[edge + 1]].find { |ip| cloudflare_valid_ip?(ip) }
+      [get_header('HTTP_CF_CONNECTING_IP')&.strip, chain[edge + 1]].find { |ip| cloudflare_host_address?(ip) }
     end
 
     private
@@ -39,13 +40,17 @@ module CloudflareRails
       split_header(get_header('REMOTE_ADDR')) + split_header(get_header('HTTP_X_FORWARDED_FOR')).reverse
     end
 
-    def cloudflare_edge_index(chain)
-      edge = chain.index { |ip| block_given? ? !yield(ip) : !trusted_proxy?(ip) }
+    def cloudflare_edge_index(chain, own_proxy)
+      edge = chain.index { |ip| !own_proxy.call(ip) }
       edge if edge && cloudflare_ip?(chain[edge])
     end
 
-    def cloudflare_valid_ip?(ip)
-      ip.present? && IPAddr.new(ip) && true
+    # IPAddr also parses ranges like 10.0.0.0/8, which are not a visitor
+    def cloudflare_host_address?(ip)
+      return false if ip.blank? || ip.include?('/')
+
+      IPAddr.new(ip)
+      true
     rescue IPAddr::Error
       false
     end

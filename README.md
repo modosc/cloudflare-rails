@@ -60,6 +60,8 @@ This code fetches and caches CloudFlare's current [IPv4](https://www.cloudflare.
 2. If the next address is Cloudflare's, the visitor is `CF-Connecting-IP`, or failing that the `X-Forwarded-For` entry just before it.
 3. Nothing further left is skipped, even if it is also a Cloudflare address.
 
+"Your own trusted proxies" are separate lists in `rack` and `rails`: `request.ip` uses `Rack::Request.ip_filter`, and `request.remote_ip` uses `config.action_dispatch.trusted_proxies`. A proxy outside the private ranges has to be added to both for the two methods to agree.
+
 Only one hop is trusted because Cloudflare's ranges are shared: a Cloudflare Worker in anyone's account connects from them too, and everything it puts in `X-Forwarded-For` is its own choice.
 
 ## Securing your origin
