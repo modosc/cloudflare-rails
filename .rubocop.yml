@@ -14,5 +14,8 @@ AllCops:
 Gemspec/DevelopmentDependencies:
   Enabled: false
 
+RSpec/MultipleMemoizedHelpers:
+  Enabled: false
+
 Style/Documentation:
   Enabled: false

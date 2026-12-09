@@ -27,6 +27,8 @@ if ENV['RACK_ATTACK'] == 'last'
   require 'rack/attack'
 end
 
+Dir[File.join(__dir__, 'support', '**', '*.rb')].each { |f| require f }
+
 RSpec.configure do |config|
   config.infer_base_class_for_anonymous_controllers = false
 end

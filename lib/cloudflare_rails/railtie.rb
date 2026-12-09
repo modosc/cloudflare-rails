@@ -26,7 +26,7 @@ module CloudflareRails
         end
         .map { |c| c.prepend CheckTrustedProxies }
 
-      ActionDispatch::RemoteIp.prepend RemoteIpProxies
+      ActionDispatch::RemoteIp::GetIp.prepend GetIp
     end
   end
 end
