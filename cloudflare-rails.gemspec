@@ -26,7 +26,7 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency 'rspec-rails', '~> 8.1.0'
   spec.add_development_dependency 'rubocop', '~> 1.92.0'
   spec.add_development_dependency 'rubocop-performance', '~> 1.27.0'
-  spec.add_development_dependency 'rubocop-rails', '~> 2.36.0'
+  spec.add_development_dependency 'rubocop-rails', '~> 2.38.0'
   spec.add_development_dependency 'rubocop-rspec', '~> 3.11.0'
   spec.add_development_dependency 'webmock', '~> 4.4.0'
   spec.add_dependency 'actionpack', '>= 7.2.0', '< 8.3.0'
