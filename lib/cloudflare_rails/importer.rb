@@ -59,10 +59,23 @@ module CloudflareRails
 
       def cloudflare_ips(refresh: false)
         @ips = nil if refresh
-        @ips ||= (Importer.fetch_with_cache(:ips_v4) + Importer.fetch_with_cache(:ips_v6)).freeze
+        @ips ||= shareable(Importer.fetch_with_cache(:ips_v4) + Importer.fetch_with_cache(:ips_v6))
       rescue StandardError => e
         Rails.logger.error "cloudflare-rails: error fetching ip addresses from Cloudflare (#{e}), falling back to defaults"
         CloudflareRails::FallbackIps::IPS_V4 + CloudflareRails::FallbackIps::IPS_V6
+      end
+
+      # Rails' `ractorize!` serves requests from non-main Ractors, which can't
+      # set @ips or read it unless it's shareable. Resolve the list once on the
+      # main Ractor (fetched, or the fallback) and memoize it.
+      def make_shareable!
+        @ips = shareable(cloudflare_ips)
+      end
+
+      private
+
+      def shareable(ips)
+        defined?(Ractor) ? Ractor.make_shareable(ips) : ips.freeze
       end
     end
   end

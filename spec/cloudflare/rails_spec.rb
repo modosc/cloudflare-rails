@@ -51,6 +51,88 @@ describe CloudflareRails do
               .to eq(CloudflareRails::FallbackIps::IPS_V4 + CloudflareRails::FallbackIps::IPS_V6)
           end
         end
+
+        describe '.make_shareable!' do
+          let(:ips) { CloudflareRails::Importer.cloudflare_ips }
+
+          before do
+            skip 'needs Ractor' unless defined?(Ractor)
+            CloudflareRails::Importer.instance_variable_set(:@ips, nil)
+            rails_app.initialize!
+            CloudflareRails::Importer.make_shareable!
+          end
+
+          after { CloudflareRails::Importer.instance_variable_set(:@ips, nil) }
+
+          it 'memoizes the fetched ips' do
+            expect(ips).to eq((ips_v4_body + ips_v6_body).split("\n").map { |ip| IPAddr.new ip })
+            expect(a_request(:get, 'https://www.cloudflare.com/ips-v4/')).to have_been_made.once
+          end
+
+          it 'makes the fetched ips shareable' do
+            expect(Ractor.shareable?(ips)).to be(true)
+          end
+
+          describe 'with unsuccessful responses' do
+            let(:ips_v4_status) { 404 }
+            let(:ips_v6_status) { 404 }
+
+            it 'memoizes the fallback values' do
+              expect(ips).to eq(CloudflareRails::FallbackIps::IPS_V4 + CloudflareRails::FallbackIps::IPS_V6)
+              expect(a_request(:get, 'https://www.cloudflare.com/ips-v4/')).to have_been_made.once
+            end
+
+            it 'makes the fallback values shareable' do
+              expect(Ractor.shareable?(ips)).to be(true)
+            end
+          end
+        end
+
+        describe 'the before_ractorize hook' do
+          let(:fetched_ips) { (ips_v4_body + ips_v6_body).split("\n").map { |ip| IPAddr.new ip } }
+          let(:memoized_ips) { CloudflareRails::Importer.instance_variable_get(:@ips) }
+          let(:load_hooks) { ActiveSupport.instance_variable_get(:@load_hooks) }
+
+          before do
+            skip 'needs Ractor' unless defined?(Ractor)
+            CloudflareRails::Importer.instance_variable_set(:@ips, nil)
+            rails_app.initialize!
+
+            # Run only this gem's hook: on rails main the framework's own before_ractorize
+            # hooks freeze configuration that every app in this suite shares.
+            ours = load_hooks[:before_ractorize].select do |hook, _options|
+              hook.source_location.first.end_with?('/cloudflare_rails/railtie.rb')
+            end
+            allow(load_hooks).to receive(:[]).and_call_original
+            allow(load_hooks).to receive(:[]).with(:before_ractorize).and_return(ours)
+
+            ActiveSupport.run_load_hooks(:before_ractorize, rails_app)
+          end
+
+          after do
+            CloudflareRails::Importer.instance_variable_set(:@ips, nil)
+            # run_load_hooks remembers the base, and on_load runs its block at once for a
+            # remembered base, so later apps would resolve the list while they initialize.
+            ActiveSupport.instance_variable_get(:@loaded).delete(:before_ractorize)
+          end
+
+          it 'memoizes a shareable list' do
+            expect(memoized_ips).to eq(fetched_ips)
+            expect(Ractor.shareable?(memoized_ips)).to be(true)
+          end
+
+          it 'can be read from a non-main Ractor' do
+            ractor = Ractor.new { CloudflareRails::Importer.cloudflare_ips.size }
+            size = ractor.respond_to?(:value) ? ractor.value : ractor.take
+            expect(size).to eq(fetched_ips.size)
+          end
+
+          it 'keeps the list shareable after a refresh' do
+            CloudflareRails::Importer.cloudflare_ips(refresh: true)
+            expect(memoized_ips).to eq(fetched_ips)
+            expect(Ractor.shareable?(memoized_ips)).to be(true)
+          end
+        end
       end
 
       describe 'Rack::Request' do
