@@ -212,6 +212,90 @@ describe CloudflareRails do
           end
         end
 
+        describe 'cloudflare headers' do
+          let(:headers) do
+            {
+              'HTTP_CF_RAY' => '8f1d2c3b4a5e6f70-SJC',
+              'HTTP_CF_IPCOUNTRY' => 'US',
+              'HTTP_CF_JA4' => ' t13d1516h2_8daaf6152771_02713d6af862 ',
+              'HTTP_CF_JA3_HASH' => '773906b0efdefa24a7f2b8eb6985bf37',
+              'HTTP_CF_BOT_SCORE' => '42',
+              'HTTP_CF_VERIFIED_BOT' => 'true'
+            }
+          end
+
+          context 'when the request came through CloudFlare' do
+            subject(:request) { Rack::Request.new(headers.merge('REMOTE_ADDR' => '197.234.240.1')) }
+
+            let(:expected) do
+              {
+                cloudflare_ray: '8f1d2c3b4a5e6f70-SJC',
+                cloudflare_country: 'US',
+                cloudflare_ja4: 't13d1516h2_8daaf6152771_02713d6af862',
+                cloudflare_ja3_hash: '773906b0efdefa24a7f2b8eb6985bf37',
+                cloudflare_bot_score: 42,
+                cloudflare_verified_bot?: true
+              }
+            end
+
+            it 'reads any header by name' do
+              expect(request.cloudflare_header('cf-ray')).to eq('8f1d2c3b4a5e6f70-SJC')
+            end
+
+            it 'reads the named headers' do
+              expect(request).to have_attributes(expected)
+            end
+
+            it 'is nil for a missing header' do
+              expect(Rack::Request.new('REMOTE_ADDR' => '197.234.240.1').cloudflare_ja4).to be_nil
+            end
+
+            it 'is nil for a blank header' do
+              expect(Rack::Request.new('REMOTE_ADDR' => '197.234.240.1', 'HTTP_CF_JA4' => ' ').cloudflare_ja4).to be_nil
+            end
+
+            it 'is nil for a bot score that is not a number' do
+              expect(Rack::Request.new('REMOTE_ADDR' => '197.234.240.1', 'HTTP_CF_BOT_SCORE' => 'high')
+                .cloudflare_bot_score).to be_nil
+            end
+
+            it 'is not a verified bot unless the header says so' do
+              expect(Rack::Request.new('REMOTE_ADDR' => '197.234.240.1', 'HTTP_CF_VERIFIED_BOT' => 'false'))
+                .not_to be_cloudflare_verified_bot
+            end
+          end
+
+          context 'when the request did not come through CloudFlare' do
+            subject(:request) { Rack::Request.new(headers.merge('REMOTE_ADDR' => '1.2.3.4')) }
+
+            let(:expected) do
+              {
+                cloudflare_ray: nil,
+                cloudflare_country: nil,
+                cloudflare_ja4: nil,
+                cloudflare_ja3_hash: nil,
+                cloudflare_bot_score: nil,
+                cloudflare_verified_bot?: false
+              }
+            end
+
+            it 'ignores them' do
+              expect(request).to have_attributes(expected)
+            end
+          end
+
+          it 'ignores them when an untrusted hop sits between CloudFlare and the app' do
+            request = Rack::Request.new(headers.merge('REMOTE_ADDR' => '10.1.1.1',
+                                                      'HTTP_X_FORWARDED_FOR' => '197.234.240.1,1.2.3.4'))
+            expect(request.cloudflare_ja4).to be_nil
+          end
+
+          it 'is available on ActionDispatch::Request' do
+            request = ActionDispatch::Request.new(headers.merge('REMOTE_ADDR' => '197.234.240.1'))
+            expect(request.cloudflare_ja4).to eq('t13d1516h2_8daaf6152771_02713d6af862')
+          end
+        end
+
         # CloudflareRails::GetIp reads these, and they are private to rails
         it 'patches a GetIp that still has the internals we rely on' do
           get_ip = ActionDispatch::RemoteIp::GetIp.new(Rack::Request.new({}), true, [])

@@ -95,6 +95,25 @@ config.cloudflare.expires_in = 12.hours # default value
 config.cloudflare.timeout = 5.seconds # default value
 ```
 
+## Cloudflare headers
+
+These return a header Cloudflare adds, or `nil` when the request didn't come through Cloudflare (`request.cloudflare?` is false):
+
+| Method | Header | Availability |
+| --- | --- | --- |
+| `request.cloudflare_header(name)` | any, e.g. `'CF-Worker'` | |
+| `request.cloudflare_ray` | `CF-Ray` | all plans |
+| `request.cloudflare_country` | `CF-IPCountry` | [IP geolocation](https://developers.cloudflare.com/network/ip-geolocation/) enabled |
+| `request.cloudflare_ja4` | `CF-JA4` | Enterprise Bot Management with the [Add bot protection headers](https://developers.cloudflare.com/rules/transform/managed-transforms/reference/) Managed Transform |
+| `request.cloudflare_ja3_hash` | `CF-JA3-Hash` | same as `CF-JA4` |
+| `request.cloudflare_bot_score` | `CF-Bot-Score`, as an `Integer` | same as `CF-JA4` |
+| `request.cloudflare_verified_bot?` | `CF-Verified-Bot`, `true` only when it is `"true"` | same as `CF-JA4` |
+
+They are only as trustworthy as `request.cloudflare?`, which checks where the connection came from, not who set the header:
+
+- Only read headers your zone actually adds. If a feature isn't enabled, it isn't documented whether Cloudflare removes a copy the client sent, so a visitor may be able to supply `CF-JA4` or `CF-Bot-Score` themselves.
+- A Cloudflare Worker in someone else's account can connect to your origin from Cloudflare's addresses and set any of these headers. See [Securing your origin](#securing-your-origin).
+
 ## Blocking non-Cloudflare traffic
 
 You can use the `#cloudflare?` method from this gem to block all non-Cloudflare traffic to your application. Here's an example of doing this with [`Rack::Attack`](https://github.com/rack/rack-attack):
