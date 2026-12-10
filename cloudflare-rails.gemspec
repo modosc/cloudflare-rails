@@ -24,7 +24,7 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency 'rake', '~> 13.4.2'
   spec.add_development_dependency 'rspec', '~> 3.13.0'
   spec.add_development_dependency 'rspec-rails', '~> 8.1.0'
-  spec.add_development_dependency 'rubocop', '~> 1.92.0'
+  spec.add_development_dependency 'rubocop', '~> 1.93.0'
   spec.add_development_dependency 'rubocop-performance', '~> 1.27.0'
   spec.add_development_dependency 'rubocop-rails', '~> 2.38.0'
   spec.add_development_dependency 'rubocop-rspec', '~> 3.11.0'
