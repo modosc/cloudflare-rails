@@ -303,6 +303,51 @@ describe CloudflareRails do
           expect(get_ip).to respond_to(:calculate_ip)
         end
 
+        # web-console's GetSecureIp swaps @proxies for an object that only defines include?
+        describe 'a GetIp subclass whose proxies only respond to include?' do
+          let(:proxies) do
+            Class.new do
+              def include?(ip)
+                IPAddr.new('127.0.0.0/8').include?(ip.to_s)
+              end
+            end.new
+          end
+
+          let(:get_ip_class) do
+            Class.new(ActionDispatch::RemoteIp::GetIp) do
+              def initialize(req, proxies)
+                super(req, true, [])
+                @proxies = proxies
+              end
+
+              def filter_proxies(ips)
+                ips.reject { |ip| @proxies.include?(ip) }
+              end
+
+              def first_non_proxy(ips)
+                filter_proxies(ips).first
+              end
+            end
+          end
+
+          def resolve(env)
+            get_ip_class.new(ActionDispatch::Request.new(env), proxies).to_s
+          end
+
+          it 'resolves a request that came through CloudFlare' do
+            expect(resolve('REMOTE_ADDR' => '197.234.240.1', 'HTTP_CF_CONNECTING_IP' => '9.9.9.9')).to eq('9.9.9.9')
+          end
+
+          it 'does not trust CF-Connecting-IP when an untrusted hop sits in front of CloudFlare' do
+            expect(resolve('REMOTE_ADDR' => '10.1.1.1', 'HTTP_X_FORWARDED_FOR' => '197.234.240.1,1.2.3.4',
+                           'HTTP_CF_CONNECTING_IP' => '9.9.9.9')).not_to eq('9.9.9.9')
+          end
+
+          it 'resolves a local request' do
+            expect(resolve('REMOTE_ADDR' => '127.0.0.1')).to eq('127.0.0.1')
+          end
+        end
+
         it 'does not treat CloudFlare addresses as trusted proxies' do
           expect(Rack::Request.new({}).trusted_proxy?('197.234.240.1')).to be(false)
           expect(ActionDispatch::RemoteIp.new(->(_env) {}).proxies).to(be_none { |proxy| proxy.include?('197.234.240.1') })
