@@ -338,6 +338,11 @@ describe CloudflareRails do
             expect(resolve('REMOTE_ADDR' => '197.234.240.1', 'HTTP_CF_CONNECTING_IP' => '9.9.9.9')).to eq('9.9.9.9')
           end
 
+          it 'does not trust CF-Connecting-IP when an untrusted hop sits in front of CloudFlare' do
+            expect(resolve('REMOTE_ADDR' => '10.1.1.1', 'HTTP_X_FORWARDED_FOR' => '197.234.240.1,1.2.3.4',
+                           'HTTP_CF_CONNECTING_IP' => '9.9.9.9')).not_to eq('9.9.9.9')
+          end
+
           it 'resolves a local request' do
             expect(resolve('REMOTE_ADDR' => '127.0.0.1')).to eq('127.0.0.1')
           end
