@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [8.1.0]
 
 - Fix `NoMethodError: undefined method 'any?'` on every request when `web-console` is installed: `CloudflareRails::GetIp` now falls back to `include?` when a `GetIp` subclass sets `@proxies` to an object that isn't enumerable (https://github.com/modosc/cloudflare-rails/issues/266)
 - Add `Rack::Request#cloudflare_header` and helpers for `CF-Ray`, `CF-IPCountry`, `CF-JA4`, `CF-JA3-Hash`, `CF-Bot-Score` and `CF-Verified-Bot`, which return `nil` unless the request came through Cloudflare (https://github.com/modosc/cloudflare-rails/issues/244)
