@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Fix `IpSpoofAttackError` from `request.remote_ip` when a load balancer appends the Cloudflare edge to `X-Forwarded-For` and the request has a `Forwarded` header naming the visitor: Rails' spoofing check now skips that edge, as it did before 8.0.0
+
 ## [8.1.0]
 
 - Fix `NoMethodError: undefined method 'any?'` on every request when `web-console` is installed: `CloudflareRails::GetIp` now falls back to `include?` when a `GetIp` subclass sets `@proxies` to an object that isn't enumerable (https://github.com/modosc/cloudflare-rails/issues/266)

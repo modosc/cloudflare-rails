@@ -72,6 +72,28 @@ RSpec.shared_examples 'one cloudflare hop' do |assertion, *args|
     it_behaves_like assertion, *args
   end
 
+  # a load balancer appends the edge to X-Forwarded-For. newer rails compares that with
+  # Forwarded, so a Forwarded header naming the visitor must not look like a mismatch.
+  context 'with a Forwarded header naming the visitor behind a local proxy' do
+    let(:env) do
+      { 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, #{edge}",
+        'HTTP_FORWARDED' => 'for=1.2.3.4', 'HTTP_CF_CONNECTING_IP' => '1.2.3.4' }
+    end
+    let(:expected_ip) { '1.2.3.4' }
+
+    it_behaves_like assertion, *args
+  end
+
+  context 'with a local proxy that writes the edge to Forwarded too' do
+    let(:env) do
+      { 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, #{edge}",
+        'HTTP_FORWARDED' => "for=#{edge}", 'HTTP_CF_CONNECTING_IP' => '1.2.3.4' }
+    end
+    let(:expected_ip) { '1.2.3.4' }
+
+    it_behaves_like assertion, *args
+  end
+
   context 'with a CF-Connecting-IP that is a range, not an address' do
     let(:env) { { 'REMOTE_ADDR' => edge, 'HTTP_X_FORWARDED_FOR' => '9.9.9.9', 'HTTP_CF_CONNECTING_IP' => '10.0.0.0/8' } }
     let(:expected_ip) { '9.9.9.9' }
