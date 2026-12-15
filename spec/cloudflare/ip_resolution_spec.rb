@@ -66,6 +66,17 @@ describe CloudflareRails do
           end
         end
 
+        describe 'request.remote_ip with a Forwarded header that disagrees with X-Forwarded-For' do
+          # rails 8.1.4.1 added this comparison (GHSA-2gff-2mmg-m73p)
+          before { skip 'this rails has no such comparison' if Rails.gem_version < Gem::Version.new('8.1.4.1') }
+
+          it 'still raises behind a local proxy' do
+            env = { 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4, #{cf_ip}",
+                    'HTTP_FORWARDED' => 'for=6.6.6.6', 'HTTP_CF_CONNECTING_IP' => '1.2.3.4' }
+            expect { remote_ip(env) }.to raise_error(ActionDispatch::RemoteIp::IpSpoofAttackError)
+          end
+        end
+
         # test two different ways:
         #
         # 1) using the ip/remote_ip methods from above

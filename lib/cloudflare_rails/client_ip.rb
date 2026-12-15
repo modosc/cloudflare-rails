@@ -19,6 +19,13 @@ module CloudflareRails
         !edge_index(forwarding_chain(request), own_proxy).nil?
       end
 
+      # the cloudflare edge the request came through, or nil if it didn't
+      def edge(request, own_proxy)
+        chain = forwarding_chain(request)
+        index = edge_index(chain, own_proxy)
+        chain[index] if index
+      end
+
       # the visitor's address if the nearest untrusted hop is cloudflare, otherwise nil
       def resolve(request, own_proxy)
         chain = forwarding_chain(request)
