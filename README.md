@@ -60,13 +60,25 @@ This code fetches and caches CloudFlare's current [IPv4](https://www.cloudflare.
 2. If the next address is Cloudflare's, the visitor is `CF-Connecting-IP`, or failing that the `X-Forwarded-For` entry just before it.
 3. Nothing further left is skipped, even if it is also a Cloudflare address.
 
-If the nearest untrusted address is not Cloudflare's, the stock `rack` / `rails` result is returned unchanged. As in `rack` and `rails`, ports and IPv6 brackets on `X-Forwarded-For` entries are ignored and entries that aren't addresses are skipped. Rails' [IP spoofing check](https://guides.rubyonrails.org/configuring.html#config-action-dispatch-ip-spoofing-check) still applies to `request.remote_ip`.
+If the nearest untrusted address is not Cloudflare's, the stock `rack` / `rails` result is returned unchanged. As in `rack` and `rails`, ports and IPv6 brackets on `X-Forwarded-For` entries are ignored and entries that aren't addresses are skipped. Rails' [IP spoofing check](https://guides.rubyonrails.org/configuring.html#config-action-dispatch-ip-spoofing-check) still applies to `request.remote_ip`, with one adjustment described [below](#rails-ip-spoofing-check).
 
 `request.cloudflare_client_ip` returns the address from step 2, or `nil` when the request didn't come through Cloudflare.
 
 "Your own trusted proxies" are separate lists in `rack` and `rails`: `request.ip` uses `Rack::Request.ip_filter`, and `request.remote_ip` uses `config.action_dispatch.trusted_proxies`. A proxy outside the private ranges has to be added to both for the two methods to agree.
 
 Only one hop is trusted because Cloudflare's ranges are shared: a Cloudflare Worker in anyone's account connects from them too, and everything it puts in `X-Forwarded-For` is its own choice.
+
+### Rails' IP spoofing check
+
+This gem doesn't read or change `config.action_dispatch.ip_spoofing_check`. Rails still runs the check when it's on (the default) and skips it when it's `false`.
+
+When the check is on, this gem does change one input to it: for a request that came through Cloudflare, that request's edge also counts as a trusted proxy. Otherwise, behind a load balancer that adds the edge to `X-Forwarded-For`, Rails would take the edge for the client and raise `IpSpoofAttackError` when a `Forwarded` header names the real visitor. Your `config.action_dispatch.trusted_proxies` setting isn't modified.
+
+On Rails 8.1.4.1 and later a `Forwarded` header that names anyone else still raises, even though this gem never uses that header to find the visitor. If that affects real visitors, either have your proxy remove `Forwarded`, or tell Rack to ignore it in an initializer (this also applies to the request's host, scheme and port):
+
+```ruby
+Rack::Request.forwarded_priority = [:x_forwarded]
+```
 
 ### Why not use `config.action_dispatch.trusted_proxies` or `Rack::Request.ip_filter`?
 
